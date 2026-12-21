@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE JOKER QUEST — Master System & Learning Scheduler</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-cream: #FFFDF5;
+      --bg-sky: #E6F6FF;
+      --ink: #18181B;
+      --cobalt: #3B82F6;
+      --yellow: #FDE047;
+      --mint: #6EE7B7;
+      --coral: #FB7185;
+      --lilac: #C4B5FD;
+      --peach: #FDBA74;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      color: var(--ink);
+      background-color: var(--bg-sky);
+      background-image:
+        linear-gradient(to right, rgba(24, 24, 27, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(24, 24, 27, 0.055) 1px, transparent 1px),
+        radial-gradient(circle at 10% 15%, rgba(253, 224, 71, 0.35), transparent 28%),
+        radial-gradient(circle at 90% 85%, rgba(196, 181, 253, 0.38), transparent 32%),
+        radial-gradient(circle at 82% 12%, rgba(110, 231, 183, 0.32), transparent 25%);
+      background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%, 100% 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display { font-family: 'Fredoka', system-ui, sans-serif; }
+    .font-mono-y2k { font-family: 'Space Mono', monospace; }
+
+    /* Y2K Neo-Brutalist Comic Cards */
+    .y2k-card {
+      background: var(--bg-cream);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 5px 5px 0px var(--ink);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+    }
+    .y2k-card-interactive { cursor: pointer; }
+    .y2k-card-interactive:hover {
+      transform: translate(-2px, -3px);
+      box-shadow: 8px 8px 0px var(--ink);
+    }
+    .y2k-card-interactive:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .y2k-btn {
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 4px 0px var(--ink);
+      font-family: 'Fredoka', system-ui, sans-serif;
+      font-weight: 600;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+    .y2k-btn:hover:not(:disabled) {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px var(--ink);
+    }
+    .y2k-btn:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--ink);
+    }
+    .y2k-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .y2k-badge {
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      box-shadow: 2px 2px 0px var(--ink);
+    }
+
+    .glossy { position: relative; overflow: hidden; }
+    .glossy::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 38%;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.45), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+
+    .card-selected {
+      box-shadow: 0 0 0 4px #18181B, 7px 7px 0px #3B82F6 !important;
+      transform: translate(-2px, -2px);
+    }
+
+    .date-pill-selected {
+      background-color: #6EE7B7 !important;
+      border-color: #18181B !important;
+      box-shadow: 3px 3px 0px #18181B !important;
+      transform: translate(-1px, -1px);
+    }
+
+    /* Animations */
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop { animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1deg); }
+      50% { transform: translateY(-6px) rotate(1.5deg); }
+    }
+    .animate-float { animation: floatSlow 3.4s ease-in-out infinite; }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow { animation: spinSlow 1.1s linear infinite; }
+
+    /* Dialogue bubble tail */
+    .bubble-tail::before {
+      content: ''; position: absolute; left: -14px; top: 26px;
+      border-top: 10px solid transparent; border-bottom: 10px solid transparent;
+      border-right: 14px solid #18181B;
+    }
+    .bubble-tail::after {
+      content: ''; position: absolute; left: -9px; top: 28px;
+      border-top: 8px solid transparent; border-bottom: 8px solid transparent;
+      border-right: 11px solid #FFFDF5;
+    }
+    @media (max-width: 640px) {
+      .bubble-tail::before, .bubble-tail::after { display: none; }
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #E6F6FF; border-left: 2px solid #18181B; }
+    ::-webkit-scrollbar-thumb { background: #FDE047; border: 2px solid #18181B; border-radius: 99px; }
+  </style>
+</head>
+<body class="pb-24">
+
+  <!-- TOP Y2K QUEST HEADER -->
+  <header class="sticky top-0 z-40 px-3 pt-3 sm:px-6">
+    <div class="max-w-5xl mx-auto y2k-card bg-[#FFFDF5] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-1.5">
+          <span class="w-3.5 h-3.5 rounded-full bg-[#FB7185] border-2 border-[#18181B]"></span>
+          <span class="w-3.5 h-3.5 rounded-full bg-[#FDE047] border-2 border-[#18181B]"></span>
+          <span class="w-3.5 h-3.5 rounded-full bg-[#6EE7B7] border-2 border-[#18181B]"></span>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-base sm:text-lg leading-none flex items-center gap-1.5">
+            <span class="px-2 py-0.5 rounded-md bg-[#18181B] text-[#FDE047] border-2 border-[#18181B] text-[11px] font-mono-y2k">🃏 JOKER</span>
+            <span>THE JOKER QUEST</span>
+          </h1>
+          <p id="headerSub" class="font-mono-y2k text-[10px] sm:text-xs text-zinc-600 mt-0.5">Master System & Learning Scheduler • 23 Des 2026 – 31 Jan 2027</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+        <span id="responseIdPill" class="hidden md:inline-block font-mono-y2k text-[11px] font-bold bg-[#E6F6FF] px-2.5 py-1 y2k-badge">ID: -</span>
+        <span id="stageLabel" class="font-mono-y2k text-xs font-bold bg-[#FDE047] px-2.5 py-1 y2k-badge">STAGE 0/6</span>
+        <div class="hidden sm:block w-24 h-4 bg-white border-2 border-[#18181B] rounded-full overflow-hidden p-0.5">
+          <div id="questProgressBar" class="h-full bg-[#6EE7B7] border-r-2 border-[#18181B] rounded-full transition-all duration-500" style="width: 14%"></div>
+        </div>
+        <button type="button" onclick="openJokerDrawer()" class="y2k-btn glossy bg-[#C4B5FD] hover:bg-[#DDD6FE] px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1">
+          <span>🃏</span><span class="hidden sm:inline font-display">JOKER</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Breadcrumb Navigation Pills -->
+    <nav class="max-w-5xl mx-auto mt-2 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+      <button type="button" onclick="tryGoToSection(0)" id="navBtn0" class="y2k-badge px-2.5 py-1 text-[11px] font-display font-bold bg-[#FDE047] whitespace-nowrap">0. Kenalan</button>
+      <span class="text-zinc-400 text-xs font-bold">›</span>
+      <button type="button" onclick="tryGoToSection(1)" id="navBtn1" class="y2k-badge px-2.5 py-1 text-[11px] font-display font-bold bg-white whitespace-nowrap">1. Mood</button>
+      <span class="text-zinc-400 text-xs font-bold">›</span>
+      <button type="button" onclick="tryGoToSection(2)" id="navBtn2" class="y2k-badge px-2.5 py-1 text-[11px] font-display font-bold bg-white whitespace-nowrap">2. Alasan</button>
+      <span class="text-zinc-400 text-xs font-bold">›</span>
+      <button type="button" onclick="tryGoToSection(3)" id="navBtn3" class="y2k-badge px-2.5 py-1 text-[11px] font-display font-bold bg-white whitespace-nowrap">3. Takut Akuntansi</button>
+      <span class="text-zinc-400 text-xs font-bold">›</span>
+      <button type="button" onclick="tryGoToSection(4)" id="navBtn4" class="y2k-badge px-2.5 py-1 text-[11px] font-display font-bold bg-white whitespace-nowrap">4. Takut Sistem</button>
+      <span class="text-zinc-400 text-xs font-bold">›</span>
+      <button type="button" onclick="tryGoToSection(5)" id="navBtn5" class="y2k-badge px-2.5 py-1 text-[11px] font-display font-bold bg-white whitespace-nowrap">5. Sistem Belajar</button>
+      <span class="text-zinc-400 text-xs font-bold">›</span>
+      <button type="button" onclick="tryGoToSection(6)" id="navBtn6" class="y2k-badge px-2.5 py-1 text-[11px] font-display font-bold bg-white whitespace-nowrap">6. Jadwal & Kirim</button>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-6 mt-5 space-y-6">
+
+    <!-- PERSISTENT GUIDE CHARACTER: PIP -->
+    <section class="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+      <div class="shrink-0 relative animate-float">
+        <div id="guideAvatarBox" class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-[#FDE047] border-[3px] border-[#18181B] shadow-[5px_5px_0px_#18181B] flex items-center justify-center p-2 transition-colors duration-300">
+          <div id="guideSvgContainer" class="w-full h-full"></div>
+        </div>
+        <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 px-2.5 py-0.5 bg-[#18181B] text-[#FDE047] font-mono-y2k text-[10px] font-bold rounded-full border-2 border-white whitespace-nowrap">
+          PIP • GUIDE
+        </span>
+      </div>
+
+      <div class="flex-1 w-full relative y2k-card bg-[#FFFDF5] p-4 sm:p-5 bubble-tail">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <span id="dialogueChapterTag" class="font-mono-y2k text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-[#E6F6FF] border-2 border-[#18181B]">
+            CHAPTER 00 • WHO ARE YOU?
+          </span>
+          <span id="guideMoodTag" class="text-xs font-display font-semibold text-zinc-600">✨ Siap Kenalan</span>
+        </div>
+        <p id="guideDialogue" class="text-base sm:text-lg font-medium leading-snug text-[#18181B]">
+          Hey! Before we start, who am I going to have this adventure with? Kenalan dulu, yuk! Biar aku tahu harus memanggil kamu siapa.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 0: WHO ARE YOU? (IDENTITY)                           -->
+    <!-- ============================================================ -->
+    <section id="section0" class="animate-pop space-y-5">
+      <div class="y2k-card bg-[#FFFDF5] p-5 sm:p-7 max-w-2xl mx-auto">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <span class="y2k-badge px-3 py-0.5 bg-[#FDE047] font-mono-y2k text-xs font-bold">🃏 PLAYER CARD</span>
+          <span class="font-mono-y2k text-xs text-zinc-500">Tanpa data sensitif</span>
+        </div>
+
+        <h2 class="font-display font-bold text-2xl sm:text-3xl mb-1">Who are you?</h2>
+        <p class="text-sm text-zinc-600 mb-5">Identitas ini akan jadi tanda pengenal unikmu dan terhubung otomatis ke seluruh jawaban serta jadwalmu.</p>
+
+        <div class="space-y-4">
+          <div>
+            <label for="inputFullName" class="block font-display font-bold text-sm mb-1.5">
+              Nama Lengkap <span class="text-zinc-500 font-normal">(opsional)</span>
+            </label>
+            <input id="inputFullName" type="text" placeholder="Contoh: Excelcis Xaverius Reston"
+              class="w-full p-3.5 rounded-xl border-[3px] border-[#18181B] bg-white font-medium text-sm sm:text-base focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/30" />
+          </div>
+
+          <div>
+            <label for="inputNickname" class="block font-display font-bold text-sm mb-1.5">
+              Nama Panggilan <span class="text-[#E11D48]">* wajib</span>
+            </label>
+            <input id="inputNickname" type="text" placeholder="Contoh: Ecel"
+              class="w-full p-3.5 rounded-xl border-[3px] border-[#18181B] bg-[#FEF9C3] font-bold text-sm sm:text-base focus:outline-none focus:ring-4 focus:ring-[#FDE047]/60" />
+          </div>
+
+          <div class="p-3 rounded-xl border-2 border-dashed border-[#18181B] bg-[#E6F6FF] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-mono-y2k text-[10px] font-bold text-zinc-600 uppercase">Response ID Unik Kamu</div>
+              <div id="previewResponseId" class="font-mono-y2k font-bold text-sm sm:text-base text-[#18181B]">JQ-2026-XXXXXX</div>
+            </div>
+            <span class="y2k-badge px-2.5 py-0.5 bg-[#6EE7B7] font-mono-y2k text-[10px] font-bold">AUTO-SAVED</span>
+          </div>
+        </div>
+
+        <div id="welcomePreviewBox" class="hidden mt-4 p-3.5 rounded-xl border-2 border-[#18181B] bg-[#DCFCE7] text-sm font-medium">
+        </div>
+
+        <div class="mt-6 flex justify-end">
+          <button type="button" onclick="confirmIdentity()" class="y2k-btn glossy bg-[#3B82F6] text-white px-6 py-3 text-base flex items-center gap-2">
+            Mulai Adventure ➜
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 1: MOOD HARI INI                                     -->
+    <!-- ============================================================ -->
+    <section id="section1" class="hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="moodCardsGrid"></div>
+
+      <div id="encouragementBox" class="hidden y2k-card p-5 sm:p-6 animate-pop">
+        <div class="flex flex-col sm:flex-row items-start gap-4">
+          <div id="encouragementIcon" class="w-16 h-16 shrink-0 rounded-2xl border-[3px] border-[#18181B] shadow-[3px_3px_0px_#18181B] flex items-center justify-center text-3xl bg-white">💛</div>
+          <div class="flex-1">
+            <span id="encouragementBadge" class="inline-block px-2.5 py-0.5 rounded-full border-2 border-[#18181B] bg-white font-mono-y2k text-xs font-bold mb-2"></span>
+            <h3 id="encouragementTitle" class="font-display font-bold text-xl mb-1.5"></h3>
+            <p id="encouragementText" class="text-sm sm:text-base leading-relaxed text-zinc-800"></p>
+            <div class="mt-4 flex flex-wrap gap-3">
+              <button type="button" onclick="goToSection(2)" class="y2k-btn glossy bg-[#3B82F6] text-white px-5 py-2.5 text-sm sm:text-base">
+                Lanjut ke Alasan ➜
+              </button>
+              <button type="button" onclick="document.getElementById('encouragementBox').classList.add('hidden')" class="y2k-btn bg-white px-4 py-2.5 text-sm">
+                Pilih Ulang Mood
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" onclick="goToSection(0)" class="y2k-btn bg-white px-5 py-2.5 text-sm">← Kembali</button>
+        <button type="button" onclick="if(!state.selectedMoodId){showToast('Pilih salah satu kartu mood dulu ya!')}else{goToSection(2)}" class="y2k-btn glossy bg-[#6EE7B7] px-5 py-2.5 text-sm">Lanjut ➜</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 2: ALASAN MEMILIH MOOD (2 KARTU)                     -->
+    <!-- ============================================================ -->
+    <section id="section2" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 y2k-card bg-[#FFFDF5] px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono-y2k text-xs font-bold uppercase text-zinc-500">Mood Pilihan:</span>
+          <span id="s2MoodRecapBadge" class="y2k-badge px-3 py-1 font-display font-bold text-sm bg-[#FDE047]">-</span>
+        </div>
+        <button type="button" onclick="goToSection(1)" class="text-xs font-mono-y2k font-bold underline hover:text-[#3B82F6]">↺ Ubah Mood</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- Kartu A -->
+        <div class="y2k-card bg-[#FFFDF5] p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="y2k-badge px-2.5 py-0.5 bg-[#3B82F6] text-white font-mono-y2k text-xs font-bold">KARTU A</span>
+              <span class="text-xs font-mono-y2k text-zinc-500">Boleh pilih &gt;1</span>
+            </div>
+            <h3 class="font-display font-bold text-xl mb-1">Pilihan Ganda Relevan</h3>
+            <p class="text-sm text-zinc-600 mb-4">Klik alasan yang paling menggambarkan kondisimu:</p>
+            <div id="reasonChoicesContainer" class="space-y-2.5"></div>
+          </div>
+          <div class="mt-4 pt-3 border-t-2 border-dashed border-zinc-300 text-xs font-mono-y2k text-zinc-600" id="selectedReasonCount">0 alasan dipilih</div>
+        </div>
+
+        <!-- Kartu B -->
+        <div class="y2k-card bg-[#FEF9C3] p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="y2k-badge px-2.5 py-0.5 bg-[#FB7185] text-white font-mono-y2k text-xs font-bold">KARTU B</span>
+              <span class="text-xs font-mono-y2k text-zinc-600">Curhat Bebas</span>
+            </div>
+            <h3 class="font-display font-bold text-xl mb-1">Tulis Alasanmu Sendiri</h3>
+            <p class="text-sm text-zinc-700 mb-3">Ada cerita lain di balik perasaanmu hari ini?</p>
+            <textarea id="customReasonInput" rows="4" oninput="saveDraft()" placeholder="Tulis bebas alasanmu di sini..."
+              class="w-full p-3 rounded-xl border-[3px] border-[#18181B] bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/30 resize-none"></textarea>
+          </div>
+          <div>
+            <label for="learningHopeInput" class="block font-display font-bold text-sm mb-1.5">
+              Harapan belajar kamu nanti apa? <span class="text-zinc-600 font-normal">(opsional)</span>
+            </label>
+            <input id="learningHopeInput" type="text" oninput="saveDraft()" placeholder="Contoh: Akhirnya paham debit-kredit tanpa stres!"
+              class="w-full p-3 rounded-xl border-[2.5px] border-[#18181B] bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[#10B981]/30" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" onclick="goToSection(1)" class="y2k-btn bg-white px-5 py-2.5 text-sm">← Kembali</button>
+        <button type="button" onclick="confirmReasonsAndNext()" class="y2k-btn glossy bg-[#6EE7B7] px-6 py-3 text-base">Lanjut: Takut Akuntansi ➜</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 3: WHAT ARE YOU AFRAID OF IN ACCOUNTING?             -->
+    <!-- ============================================================ -->
+    <section id="section3" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="y2k-badge px-3 py-1 bg-[#C4B5FD] font-mono-y2k text-xs font-bold">🃏 BOLEH PILIH LEBIH DARI 1 KARTU</span>
+        <span id="accFearCountBadge" class="y2k-badge px-3 py-1 bg-white font-mono-y2k text-xs font-bold">0 kartu dipilih</span>
+      </div>
+
+      <div id="accountingFearGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- CARD 7: MY OWN FEAR -->
+      <div id="accFearOwnCard" class="y2k-card bg-[#FEF9C3] p-5 cursor-pointer" onclick="toggleAccountingFear('MY OWN FEAR', true)">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="y2k-badge px-2.5 py-0.5 bg-[#18181B] text-[#FDE047] font-mono-y2k text-xs font-bold">CARD 7</span>
+            <h3 class="font-display font-bold text-lg">MY OWN FEAR</h3>
+          </div>
+          <span id="accOwnCheck" class="w-6 h-6 rounded-md border-2 border-[#18181B] bg-white flex items-center justify-center text-xs font-bold"></span>
+        </div>
+        <textarea id="accFearCustomInput" rows="2" onclick="event.stopPropagation(); ensureAccountingOwnFear();" oninput="saveDraft()" placeholder="Tell me what's on your mind..."
+          class="w-full mt-2 p-3 rounded-xl border-[2.5px] border-[#18181B] bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/30 resize-none"></textarea>
+      </div>
+
+      <!-- Supportive Response Box -->
+      <div id="accFearSupportBox" class="hidden y2k-card bg-[#DCFCE7] p-4 sm:p-5 animate-pop">
+        <p class="font-display font-bold text-base mb-1">💚 Pesan dari Pip:</p>
+        <p class="text-sm sm:text-base text-zinc-800">
+          That's completely okay! Akuntansi memang punya banyak konsep yang harus dipahami secara bertahap. Kita nggak harus langsung jago. Yang penting tahu bagian mana yang perlu diperbaiki.
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" onclick="goToSection(2)" class="y2k-btn bg-white px-5 py-2.5 text-sm">← Kembali</button>
+        <button type="button" onclick="goToSection(4)" class="y2k-btn glossy bg-[#3B82F6] text-white px-6 py-3 text-base">Lanjut: Takut Sistem Belajar ➜</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 4: WHAT KIND OF LEARNING SYSTEM SCARES YOU?          -->
+    <!-- ============================================================ -->
+    <section id="section4" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="y2k-badge px-3 py-1 bg-[#FDBA74] font-mono-y2k text-xs font-bold">🃏 BOLEH PILIH LEBIH DARI 1 KARTU</span>
+        <span id="sysFearCountBadge" class="y2k-badge px-3 py-1 bg-white font-mono-y2k text-xs font-bold">0 kartu dipilih</span>
+      </div>
+
+      <div id="systemFearGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- CARD 6: MY OWN FEAR -->
+      <div id="sysFearOwnCard" class="y2k-card bg-[#FCE7F3] p-5 cursor-pointer" onclick="toggleSystemFear('MY OWN FEAR', true)">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-2">
+            <span class="y2k-badge px-2.5 py-0.5 bg-[#18181B] text-[#FDE047] font-mono-y2k text-xs font-bold">CARD 6</span>
+            <h3 class="font-display font-bold text-lg">MY OWN FEAR</h3>
+          </div>
+          <span id="sysOwnCheck" class="w-6 h-6 rounded-md border-2 border-[#18181B] bg-white flex items-center justify-center text-xs font-bold"></span>
+        </div>
+        <textarea id="sysFearCustomInput" rows="2" onclick="event.stopPropagation(); ensureSystemOwnFear();" oninput="saveDraft()" placeholder="Tulis ketakutanmu tentang cara mengajar atau suasana belajar..."
+          class="w-full mt-2 p-3 rounded-xl border-[2.5px] border-[#18181B] bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[#FB7185]/30 resize-none"></textarea>
+      </div>
+
+      <!-- Additional Question -->
+      <div class="y2k-card bg-[#E0F2FE] p-5">
+        <label for="avoidDuringLearningInput" class="block font-display font-bold text-base sm:text-lg mb-2">
+          Apa yang ingin kamu hindari selama proses belajar nanti?
+        </label>
+        <textarea id="avoidDuringLearningInput" rows="2" oninput="saveDraft()"
+          placeholder="Misalnya, jangan terlalu banyak teori, jangan terlalu cepat, atau jangan langsung memberikan soal sulit."
+          class="w-full p-3.5 rounded-xl border-[2.5px] border-[#18181B] bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/30 resize-none"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" onclick="goToSection(3)" class="y2k-btn bg-white px-5 py-2.5 text-sm">← Kembali</button>
+        <button type="button" onclick="goToSection(5)" class="y2k-btn glossy bg-[#FDE047] px-6 py-3 text-base">Lanjut: Pilih Sistem Belajar ➜</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 5: PILIH SISTEM BELAJAR                              -->
+    <!-- ============================================================ -->
+    <section id="section5" class="hidden space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div id="sysCard-SISTEM SANTAI" onclick="selectLearningSystem('SISTEM SANTAI')" class="y2k-card y2k-card-interactive bg-[#E0F2FE] p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="y2k-badge px-2.5 py-0.5 bg-[#3B82F6] text-white font-mono-y2k text-xs font-bold">PILIHAN 01</span>
+              <span class="text-2xl">☕</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-3">SISTEM SANTAI</h3>
+            <ul class="space-y-2 text-sm font-medium text-zinc-800">
+              <li class="flex gap-2"><span>✓</span><span>Bahasa <strong>formal ringan</strong> & enak diikuti.</span></li>
+              <li class="flex gap-2"><span>✓</span><span>Modul <strong>sederhana, to the point</strong> seperti versi ringan kampus.</span></li>
+              <li class="flex gap-2"><span>✓</span><span><strong>Interaktif</strong> — kamu bebas banyak bertanya.</span></li>
+            </ul>
+          </div>
+          <div class="mt-5 pt-3 border-t-2 border-[#18181B]/20 text-center">
+            <span class="y2k-badge inline-block px-4 py-1 bg-white font-display font-bold text-xs">PILIH SISTEM SANTAI</span>
+          </div>
+        </div>
+
+        <div id="sysCard-SISTEM TEMAN" onclick="selectLearningSystem('SISTEM TEMAN')" class="y2k-card y2k-card-interactive bg-[#FCE7F3] p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="y2k-badge px-2.5 py-0.5 bg-[#FB7185] text-white font-mono-y2k text-xs font-bold">PILIHAN 02</span>
+              <span class="text-2xl">🛹</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-3">SISTEM TEMAN</h3>
+            <ul class="space-y-2 text-sm font-medium text-zinc-800">
+              <li class="flex gap-2"><span>✓</span><span><strong>Bahasa tongkrongan / bahasa bayi</strong> — gampang dicerna!</span></li>
+              <li class="flex gap-2"><span>✓</span><span>Belajar sambil <strong>bermain & dekat dunia nyata</strong>.</span></li>
+              <li class="flex gap-2"><span>✓</span><span><strong>Bebas tanya kapan saja</strong>, tanpa rasa sungkan.</span></li>
+            </ul>
+          </div>
+          <div class="mt-5 pt-3 border-t-2 border-[#18181B]/20 text-center">
+            <span class="y2k-badge inline-block px-4 py-1 bg-white font-display font-bold text-xs">PILIH SISTEM TEMAN</span>
+          </div>
+        </div>
+
+        <div id="sysCard-SISTEM BEBAS" onclick="selectLearningSystem('SISTEM BEBAS', true)" class="y2k-card y2k-card-interactive bg-[#DCFCE7] p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="y2k-badge px-2.5 py-0.5 bg-[#10B981] text-white font-mono-y2k text-xs font-bold">PILIHAN 03</span>
+              <span class="text-2xl">🎨</span>
+            </div>
+            <h3 class="font-display font-bold text-2xl mb-2">SISTEM BEBAS</h3>
+            <p class="text-sm text-zinc-700 mb-3">Rancang sendiri gaya belajar paling nyaman versimu!</p>
+            <textarea id="customSystemInput" rows="4" onclick="event.stopPropagation(); selectLearningSystem('SISTEM BEBAS', true);" oninput="saveDraft()"
+              placeholder="Contoh: Jelasin pakai studi kasus UMKM, dikit teori, langsung latihan bareng..."
+              class="w-full p-3 rounded-xl border-[2.5px] border-[#18181B] bg-white text-sm font-medium focus:outline-none focus:ring-4 focus:ring-[#10B981]/30 resize-none"></textarea>
+          </div>
+          <div class="mt-4 pt-3 border-t-2 border-[#18181B]/20 text-center">
+            <span class="y2k-badge inline-block px-4 py-1 bg-white font-display font-bold text-xs">PILIH SISTEM BEBAS</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" onclick="goToSection(4)" class="y2k-btn bg-white px-5 py-2.5 text-sm">← Kembali</button>
+        <button type="button" onclick="confirmSystemAndNext()" class="y2k-btn glossy bg-[#6EE7B7] px-6 py-3 text-base">Lanjut: Final Schedule ➜</button>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SECTION 6: FINAL SCHEDULE (A + B + C COMPARISON + SUBMIT)    -->
+    <!-- ============================================================ -->
+    <section id="section6" class="hidden space-y-6">
+
+      <!-- A. RECOMMENDED SCHEDULE -->
+      <div class="y2k-card bg-[#FFFDF5] p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="y2k-badge px-2.5 py-0.5 bg-[#FDE047] font-mono-y2k text-[11px] font-bold">PART A</span>
+            <h3 class="font-display font-bold text-xl mt-1">YOUR PERSONAL RECOMMENDED SCHEDULE</h3>
+            <p class="text-xs sm:text-sm text-zinc-600">Disusun dari pola mood 6 minggu (23 Des 2026 – 31 Jan 2027).</p>
+          </div>
+          <span class="y2k-badge px-3 py-1 bg-[#E6F6FF] font-mono-y2k text-xs font-bold">18 Sesi (3/minggu)</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[560px]">
+            <thead>
+              <tr class="bg-[#18181B] text-[#FDE047] font-mono-y2k text-xs">
+                <th class="p-3 border-2 border-[#18181B]">Minggu</th>
+                <th class="p-3 border-2 border-[#18181B]">Hari</th>
+                <th class="p-3 border-2 border-[#18181B]">Tanggal Tersedia</th>
+                <th class="p-3 border-2 border-[#18181B]">Fokus</th>
+              </tr>
+            </thead>
+            <tbody id="recommendedTableBody" class="text-sm font-medium divide-y-2 divide-[#18181B]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- B. CUSTOM SCHEDULE -->
+      <div class="y2k-card bg-[#FFFDF5] p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="y2k-badge px-2.5 py-0.5 bg-[#C4B5FD] font-mono-y2k text-[11px] font-bold">PART B</span>
+            <h3 class="font-display font-bold text-xl mt-1">YOUR OWN ADVENTURE SCHEDULE</h3>
+            <p class="text-xs sm:text-sm text-zinc-600">Pilih tanggal yang tersedia di Minggu 1–6 (bebas 3x/minggu atau lebih).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="y2k-badge px-3 py-1 bg-[#6EE7B7] font-mono-y2k text-xs font-bold">Terpilih: <span id="customCountBadge">0</span> hari</span>
+            <button type="button" onclick="clearCustomDates()" class="y2k-btn bg-white px-3 py-1 text-xs">Reset</button>
+          </div>
+        </div>
+
+        <div id="customWeeksGrid" class="space-y-3"></div>
+
+        <!-- Live Preview & Note -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+          <div class="p-3.5 rounded-xl border-2 border-[#18181B] bg-[#E6F6FF]">
+            <div class="font-mono-y2k text-xs font-bold mb-1.5">Live Preview Custom Schedule:</div>
+            <div id="customLivePreview" class="flex flex-wrap gap-1.5 text-xs text-zinc-600">Belum ada tanggal dipilih.</div>
+          </div>
+          <div>
+            <label for="scheduleNotesInput" class="block font-display font-bold text-sm mb-1">Catatan Jadwal <span class="text-zinc-500 font-normal">(opsional)</span></label>
+            <input id="scheduleNotesInput" type="text" oninput="saveDraft()" placeholder="Contoh: Bisanya malam jam 19.00 WIB atau weekend pagi"
+              class="w-full p-3 rounded-xl border-[2.5px] border-[#18181B] bg-white text-sm font-medium focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- C. FINAL COMPARISON & SELECTION -->
+      <div class="y2k-card bg-[#FEF9C3] p-5 space-y-4">
+        <div>
+          <span class="y2k-badge px-2.5 py-0.5 bg-[#18181B] text-[#FDE047] font-mono-y2k text-[11px] font-bold">PART C • FINAL COMPARISON</span>
+          <h3 class="font-display font-bold text-2xl mt-1">Pilih 1 Jadwal Final Kamu</h3>
+          <p class="text-sm text-zinc-700">Hanya <strong>satu jadwal final</strong> yang akan dikirim sebagai pemesanan aktif ke pengajar.</p>
+        </div>
+
+        <!-- Side-by-side comparison -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl border-[2.5px] border-[#18181B] bg-white">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-display font-bold text-base">Recommended Schedule</span>
+              <span id="compRecCount" class="y2k-badge px-2 py-0.5 bg-[#FDE047] font-mono-y2k text-[11px] font-bold">18 sesi</span>
+            </div>
+            <div id="compRecPreview" class="flex flex-wrap gap-1 text-[11px] font-mono-y2k"></div>
+          </div>
+          <div class="p-4 rounded-xl border-[2.5px] border-[#18181B] bg-white">
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-display font-bold text-base">Custom Schedule</span>
+              <span id="compCustCount" class="y2k-badge px-2 py-0.5 bg-[#C4B5FD] font-mono-y2k text-[11px] font-bold">0 sesi</span>
+            </div>
+            <div id="compCustPreview" class="flex flex-wrap gap-1 text-[11px] font-mono-y2k text-zinc-500">Belum dipilih</div>
+          </div>
+        </div>
+
+        <!-- 3 Final Choices -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button type="button" onclick="setFinalChoice('RECOMMENDED')" id="finalChoiceBtn-RECOMMENDED" class="y2k-card y2k-card-interactive bg-white p-4 text-left">
+            <div class="font-display font-bold text-base mb-1">1. Gunakan Recommended Schedule</div>
+            <p class="text-xs text-zinc-600">Pakai seluruh tanggal rekomendasi otomatis (18 sesi).</p>
+          </button>
+          <button type="button" onclick="setFinalChoice('CUSTOM')" id="finalChoiceBtn-CUSTOM" class="y2k-card y2k-card-interactive bg-white p-4 text-left">
+            <div class="font-display font-bold text-base mb-1">2. Gunakan Custom Schedule</div>
+            <p class="text-xs text-zinc-600">Pakai jadwal buatanmu sendiri di Part B.</p>
+          </button>
+          <button type="button" onclick="setFinalChoice('RECOMMENDED_ADJUSTED')" id="finalChoiceBtn-RECOMMENDED_ADJUSTED" class="y2k-card y2k-card-interactive bg-white p-4 text-left">
+            <div class="font-display font-bold text-base mb-1">3. Recommended + Penyesuaian</div>
+            <p class="text-xs text-zinc-600">Mulai dari rekomendasi, lalu ubah tanggal tertentu di bawah.</p>
+          </button>
+        </div>
+
+        <!-- Inline Editor for Option 3 -->
+        <div id="adjustedInlineEditor" class="hidden p-4 rounded-xl border-[2.5px] border-[#18181B] bg-[#FFFDF5] space-y-3 animate-pop">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-display font-bold text-base">Edit Cepat Tanggal (Recommended + Penyesuaian)</h4>
+              <p class="text-xs text-zinc-600">Klik tanggal untuk menambah/menghapus dari jadwal rekomendasi.</p>
+            </div>
+            <span class="y2k-badge px-2.5 py-0.5 bg-[#6EE7B7] font-mono-y2k text-xs font-bold">Final: <span id="adjCountBadge">18</span> sesi</span>
+          </div>
+          <div id="adjustedDatesGrid" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- SUBMIT & BACKUP ACTIONS -->
+      <div id="submitStatusBanner" class="hidden y2k-card p-5 animate-pop"></div>
+
+      <div class="y2k-card bg-[#C4B5FD] p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div>
+          <h3 class="font-display font-bold text-xl">Kirim & Simpan Adventure!</h3>
+          <p class="text-sm text-zinc-800">Kirim otomatis ke Google Spreadsheet pengajar atau download backup CSV.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+          <button type="button" onclick="downloadCSVBackup()" class="y2k-btn glossy bg-[#FFFDF5] px-4 py-3 text-sm flex-1 sm:flex-none justify-center flex items-center gap-2">
+            ⬇️ Backup CSV
+          </button>
+          <button type="button" id="submitFinalBtn" onclick="submitFinalAdventure()" class="y2k-btn glossy bg-[#6EE7B7] px-6 py-3 text-base flex-1 sm:flex-none justify-center flex items-center gap-2">
+            🚀 Submit Final Schedule
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <button type="button" onclick="goToSection(5)" class="y2k-btn bg-white px-5 py-2.5 text-sm">← Kembali</button>
+        <button type="button" onclick="resetAllQuest()" class="y2k-btn bg-[#FB7185] text-white px-4 py-2 text-xs sm:text-sm">↺ Reset Draft</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- JOKER ADVENTURE MODAL -->
+  <div id="jokerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18181B]/60 backdrop-blur-[2px]">
+    <div class="y2k-card bg-[#FFFDF5] max-w-md w-full p-5 sm:p-6 relative animate-pop">
+      <button type="button" onclick="closeJokerDrawer()" class="absolute top-3 right-3 w-8 h-8 rounded-full border-2 border-[#18181B] bg-[#FB7185] text-white font-bold">✕</button>
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl bg-[#C4B5FD] border-[3px] border-[#18181B] flex items-center justify-center text-2xl">🃏</div>
+        <div>
+          <h3 class="font-display font-bold text-lg leading-tight">KARTU JOKER ADVENTURE</h3>
+          <p class="font-mono-y2k text-[11px] text-zinc-600">Bantuan cepat dari Pip</p>
+        </div>
+      </div>
+      <div class="space-y-2.5">
+        <button type="button" onclick="useJoker('BOOST')" class="y2k-card y2k-card-interactive bg-[#FDE047] w-full p-3 text-left flex items-center gap-3">
+          <span class="text-xl">⚡</span>
+          <span class="font-display font-bold text-sm">Minta Kata Penyemangat Rahasia</span>
+        </button>
+        <button type="button" onclick="useJoker('RECAP')" class="y2k-card y2k-card-interactive bg-[#E0F2FE] w-full p-3 text-left flex items-center gap-3">
+          <span class="text-xl">🗺️</span>
+          <span class="font-display font-bold text-sm">Intip Peta Rekap Sementara</span>
+        </button>
+      </div>
+      <div id="jokerOutput" class="hidden mt-4 p-3 rounded-xl border-2 border-[#18181B] bg-[#F3E8FF] text-sm font-medium"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 y2k-card bg-[#18181B] text-[#FDE047] px-5 py-2.5 font-display font-bold text-sm shadow-[4px_4px_0px_#3B82F6] whitespace-nowrap"></div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI BACKEND GOOGLE APPS SCRIPT (TANPA SPREADSHEET ID DI FRONTEND!)
+    // Tempelkan URL Web App Google Apps Script kamu di bawah ini setelah deploy:
+    // =========================================================================
+    const APPS_SCRIPT_URL = "";
+
+    const DRAFT_STORAGE_KEY = "THE_JOKER_QUEST_DRAFT_V1";
+    const DAY_NAMES_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const MONTH_SHORT_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    // =========================================================================
+    // EXACT 40 AVAILABLE DATES (23 Des 2026 - 31 Jan 2027, 6 MINGGU)
+    // =========================================================================
+    const WEEK_METADATA = [
+      { week: 1, label: "Minggu 1", range: "23–27 Des 2026", focus: "Senang & Motivasi", color: "bg-[#FDE047]", recDates: ["2026-12-23", "2026-12-25", "2026-12-26"] },
+      { week: 2, label: "Minggu 2", range: "28 Des 2026–3 Jan 2027", focus: "Senang & Motivasi", color: "bg-[#FDE047]", recDates: ["2026-12-28", "2026-12-30", "2027-01-02"] },
+      { week: 3, label: "Minggu 3", range: "4–10 Jan 2027", focus: "Takut & Mager", color: "bg-[#C4B5FD]", recDates: ["2027-01-05", "2027-01-07", "2027-01-09"] },
+      { week: 4, label: "Minggu 4", range: "11–17 Jan 2027", focus: "Takut & Mager", color: "bg-[#C4B5FD]", recDates: ["2027-01-12", "2027-01-14", "2027-01-16"] },
+      { week: 5, label: "Minggu 5", range: "18–24 Jan 2027", focus: "Takut & Malas", color: "bg-[#FB7185] text-white", recDates: ["2027-01-19", "2027-01-21", "2027-01-23"] },
+      { week: 6, label: "Minggu 6", range: "25–31 Jan 2027", focus: "Senang & Motivasi", color: "bg-[#6EE7B7]", recDates: ["2027-01-25", "2027-01-28", "2027-01-31"] }
+    ];
+
+    const ALL_RECOMMENDED_ISOS = WEEK_METADATA.flatMap(w => w.recDates);
+
+    function generate40Dates() {
+      const arr = [];
+      const start = new Date(2026, 11, 23); // 23 Dec 2026
+      for (let i = 0; i < 40; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        const iso = `${yyyy}-${mm}-${dd}`;
+        const week = i < 5 ? 1 : i < 12 ? 2 : i < 19 ? 3 : i < 26 ? 4 : i < 33 ? 5 : 6;
+        const dayName = DAY_NAMES_ID[d.getDay()];
+        const monthShort = MONTH_SHORT_ID[d.getMonth()];
+        arr.push({
+          iso, week,
+          day: d.getDate(),
+          month: d.getMonth() + 1,
+          monthShort,
+          year: yyyy,
+          dayName,
+          shortLabel: `${d.getDate()} ${monthShort}`,
+          fullDate: `${d.getDate()} ${monthShort} ${yyyy}`
+        });
+      }
+      return arr;
+    }
+
+    const ALL_40_DATES = generate40Dates();
+
+    // =========================================================================
+    // MOOD CARDS DATA + CUSTOM SVG ILLUSTRATIONS
+    // =========================================================================
+    const MOODS = [
+      {
+        id: "Senang", label: "SENANG", subtitle: "Hati ringan & siap gas!", bg: "#FEF08A", expr: "happy", comfort: false,
+        title: "YEAY! Energinya nular banget! ✨",
+        text: "Waktu hati lagi senang, otak jauh lebih gampang nyerap hal baru. Yuk manfaatkan vibe positif hari ini!",
+        reasons: ["Lagi ada kabar baik hari ini", "Istirahat cukup jadi badan terasa segar", "Bangga sudah berani mulai petualangan baru", "Penasaran pengen eksplor hal seru"],
+        svg: `<svg viewBox="0 0 140 100" class="w-full h-full"><rect x="4" y="4" width="132" height="92" rx="12" fill="#FFFBEB" stroke="#18181B" stroke-width="3"/><circle cx="112" cy="24" r="11" fill="#FDE047" stroke="#18181B" stroke-width="2.5"/><circle cx="70" cy="54" r="24" fill="#FDE047" stroke="#18181B" stroke-width="3"/><circle cx="61" cy="49" r="3.2" fill="#18181B"/><circle cx="79" cy="49" r="3.2" fill="#18181B"/><path d="M56 58 Q70 74 84 58" fill="none" stroke="#18181B" stroke-width="3.2" stroke-linecap="round"/><path d="M46 62 Q32 52 28 38 M94 62 Q108 52 112 38" fill="none" stroke="#18181B" stroke-width="3.5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: "Takut", label: "TAKUT", subtitle: "Pengen sukses, tapi masih ragu", bg: "#DDD6FE", expr: "caring", comfort: true,
+        title: "Nggak apa-apa kok kalau masih ragu 🤍",
+        text: "Semua orang hebat juga pernah gemetaran di garis start. Kita jalan pelan-pelan bareng—satu langkah kecil hari ini sudah luar biasa!",
+        reasons: ["Takut salah langkah atau gagal", "Bingung harus mulai dari mana", "Takut nggak konsisten sampai minggu ke-6", "Terlalu banyak mikirin hasil akhir"],
+        svg: `<svg viewBox="0 0 140 100" class="w-full h-full"><rect x="4" y="4" width="132" height="92" rx="12" fill="#F5F3FF" stroke="#18181B" stroke-width="3"/><polygon points="74,92 106,30 132,92" fill="#C4B5FD" stroke="#18181B" stroke-width="2.5"/><path d="M98 16h16v8c0 4-3.5 7-8 7s-8-3-8-7v-8z" fill="#FDE047" stroke="#18181B" stroke-width="2"/><circle cx="44" cy="56" r="17" fill="#E0F2FE" stroke="#18181B" stroke-width="3"/><circle cx="38" cy="53" r="2.6" fill="#18181B"/><circle cx="50" cy="53" r="2.6" fill="#18181B"/><path d="M38 64 Q44 60 50 64" fill="none" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/><text x="20" y="34" font-size="16" font-weight="bold" fill="#8B5CF6">?</text></svg>`
+      },
+      {
+        id: "Tunda Dulu/Mager", label: "TUNDA DULU / MAGER", subtitle: "Rebahan sambil scrolling terus...", bg: "#BFDBFE", expr: "wink", comfort: true,
+        title: "Hayo ketahuan lagi scroll HP~ 😆",
+        text: "Tenang, nggak usah merasa bersalah! Coba aturan 2 menit: taruh HP sebentar, tarik napas, dan cukup klik satu langkah kecil di sini.",
+        reasons: ["Kasur terasa punya gravitasi 10x lebih kuat", "Kebawa asyik scrolling medsos", "Ngerasa 'nanti aja deh, masih ada besok'", "Belum ketemu mood yang pas"],
+        svg: `<svg viewBox="0 0 140 100" class="w-full h-full"><rect x="4" y="4" width="132" height="92" rx="12" fill="#EFF6FF" stroke="#18181B" stroke-width="3"/><rect x="14" y="64" width="112" height="24" rx="8" fill="#FFFFFF" stroke="#18181B" stroke-width="3"/><rect x="14" y="50" width="30" height="18" rx="7" fill="#FDE047" stroke="#18181B" stroke-width="2.5"/><path d="M38 62 Q78 52 120 64 L120 86 L38 86 Z" fill="#93C5FD" stroke="#18181B" stroke-width="3"/><circle cx="36" cy="48" r="13" fill="#FED7AA" stroke="#18181B" stroke-width="2.5"/><rect x="70" y="24" width="20" height="30" rx="4" fill="#18181B" transform="rotate(-14 80 39)"/><rect x="73" y="27" width="14" height="22" rx="2" fill="#6EE7B7" transform="rotate(-14 80 39)"/></svg>`
+      },
+      {
+        id: "Males Puooll", label: "MALES PUOOLL", subtitle: "Baterai jiwa tinggal 1%...", bg: "#FECDD3", expr: "caring", comfort: true,
+        title: "Sini recharge pelan-pelan dulu 🔋",
+        text: "Kalau bateraimu lagi 1%, jangan paksa dirimu lari maraton hari ini. Kamu manusia, bukan robot! Kita atur ritme paling ringan buatmu.",
+        reasons: ["Energi fisik & mental lagi habis minggu ini", "Bosan sama rutinitas", "Banyak pikiran/tugas numpuk", "Cuma pengen rebahan tanpa target"],
+        svg: `<svg viewBox="0 0 140 100" class="w-full h-full"><rect x="4" y="4" width="132" height="92" rx="12" fill="#FFF1F2" stroke="#18181B" stroke-width="3"/><rect x="16" y="16" width="30" height="14" rx="3" fill="#FFF" stroke="#18181B" stroke-width="2.5"/><rect x="19" y="19" width="6" height="8" rx="1" fill="#FB7185"/><ellipse cx="70" cy="76" rx="46" ry="12" fill="#FDE047" stroke="#18181B" stroke-width="3"/><path d="M36 74 Q36 46 70 46 Q104 46 104 74 Q70 82 36 74 Z" fill="#FDA4AF" stroke="#18181B" stroke-width="3"/><path d="M54 62 L62 62 M78 62 L86 62" stroke="#18181B" stroke-width="3" stroke-linecap="round"/><text x="98" y="30" font-size="14" font-weight="bold" fill="#FB7185">zzZ</text></svg>`
+      },
+      {
+        id: "Motivasi Tinggi", label: "MOTIVASI TINGGI", subtitle: "Bebas terbang & siap taklukkan quest!", bg: "#A7F3D0", expr: "hype", comfort: false,
+        title: "MODE ROKET AKTIF! Gas terooos! 🚀",
+        text: "Aura kebebasan & semangatmu kerasa sampai sini! Yuk kunci jadwal terbaikmu selama 6 minggu supaya api semangat ini terus menyala!",
+        reasons: ["Punya target besar yang bikin berapi-api", "Ingin membuktikan diri bisa konsisten", "Merasa bebas menentukan ritme sendiri", "Baru dapat inspirasi baru"],
+        svg: `<svg viewBox="0 0 140 100" class="w-full h-full"><rect x="4" y="4" width="132" height="92" rx="12" fill="#ECFDF5" stroke="#18181B" stroke-width="3"/><path d="M62 54 Q34 28 22 44 Q40 54 58 64 Z M78 54 Q106 28 118 44 Q100 54 82 64 Z" fill="#FDE047" stroke="#18181B" stroke-width="2.5"/><path d="M64 58 L52 88 L88 84 L76 58 Z" fill="#FB7185" stroke="#18181B" stroke-width="2.5"/><circle cx="70" cy="44" r="17" fill="#6EE7B7" stroke="#18181B" stroke-width="3"/><circle cx="64" cy="41" r="2.8" fill="#18181B"/><circle cx="76" cy="41" r="2.8" fill="#18181B"/><path d="M62 49 Q70 57 78 49" fill="none" stroke="#18181B" stroke-width="2.8" stroke-linecap="round"/></svg>`
+      }
+    ];
+
+    // =========================================================================
+    // ACCOUNTING FEARS (SECTION 3) & LEARNING SYSTEM FEARS (SECTION 4)
+    // =========================================================================
+    const ACCOUNTING_FEARS = [
+      { id: "THE NUMBER FEAR", num: "CARD 1", desc: "Takut menghadapi angka dan perhitungan.", bg: "#FEF08A", bullets: ["Merasa lemah dalam matematika", "Takut salah menghitung", "Sulit memahami rumus"] },
+      { id: "THE DEBIT & CREDIT MYSTERY", num: "CARD 2", desc: "Takut tidak memahami konsep dasar akuntansi.", bg: "#E0F2FE", bullets: ["Bingung debit & kredit", "Sulit memahami jurnal umum", "Bingung hubungan laporan"] },
+      { id: "THE ADJUSTMENT TRAP", num: "CARD 3", desc: "Takut soal & proses akuntansi yang kompleks.", bg: "#DDD6FE", bullets: ["Sulit jurnal penyesuaian", "Bingung neraca saldo", "Takut soal panjang & bertahap"] },
+      { id: "THE SLOW LEARNER", num: "CARD 4", desc: "Merasa tertinggal dari orang lain.", bg: "#FDE68A", bullets: ["Butuh waktu lebih lama paham", "Sering lupa materi sebelumnya", "Merasa orang lain lebih cepat"] },
+      { id: "THE FAILURE FEAR", num: "CARD 5", desc: "Takut melakukan kesalahan.", bg: "#FECDD3", bullets: ["Takut jawaban salah", "Tidak percaya diri saat ditanya", "Malu bertanya hal dasar"] },
+      { id: "THE UNKNOWN", num: "CARD 6", desc: "Belum tahu apa yang membuat takut.", bg: "#A7F3D0", bullets: ["Masih bingung kemampuan sendiri", "Belum tahu bagian tersulit", "Takut secara keseluruhan"] }
+    ];
+
+    const SYSTEM_FEARS = [
+      { id: "THE PRESSURE SYSTEM", num: "CARD 1", desc: "Takut sistem belajar yang terlalu menekan.", bg: "#FECDD3", bullets: ["Materi terlalu cepat", "Banyak tugas dalam waktu singkat", "Fokus hasil dibanding proses"] },
+      { id: "THE STRICT CLASSROOM", num: "CARD 2", desc: "Takut suasana belajar yang terlalu formal.", bg: "#DDD6FE", bullets: ["Takut bertanya ke pengajar", "Suasana terlalu kaku", "Canggung bicara di depan orang"] },
+      { id: "THE CONFUSING EXPLANATION", num: "CARD 3", desc: "Takut penyampaian materi yang sulit dipahami.", bg: "#FEF08A", bullets: ["Terlalu banyak istilah akademik", "Penjelasan berbelit-belit", "Minim contoh nyata"] },
+      { id: "THE INDEPENDENT STRUGGLE", num: "CARD 4", desc: "Takut ketika harus belajar sendiri.", bg: "#BFDBFE", bullets: ["Nggak tahu mulai dari mana", "Sulit tanpa pendampingan", "Mudah kehilangan fokus"] },
+      { id: "THE ONE-WAY LEARNING", num: "CARD 5", desc: "Tidak nyaman pembelajaran satu arah.", bg: "#A7F3D0", bullets: ["Pengajar terlalu banyak bicara", "Tidak ada diskusi", "Minim ruang eksplorasi"] }
+    ];
+
+    // =========================================================================
+    // STATE + DRAFT AUTOSAVE
+    // =========================================================================
+    function createResponseId() {
+      const rand = Math.floor(100000 + Math.random() * 900000);
+      return `JQ-2026-${rand}`;
+    }
+
+    const defaultState = () => ({
+      responseId: createResponseId(),
+      currentSection: 0,
+      fullName: "",
+      nickname: "",
+      selectedMoodId: null,
+      selectedReasons: [],
+      customReason: "",
+      learningHope: "",
+      accountingFears: [],
+      accountingOwnFear: "",
+      systemFears: [],
+      systemOwnFear: "",
+      avoidDuringLearning: "",
+      selectedSystem: null,
+      customSystem: "",
+      customScheduleDates: [],
+      adjustedRecDates: [...ALL_RECOMMENDED_ISOS],
+      scheduleNotes: "",
+      finalChoice: "RECOMMENDED" // RECOMMENDED | CUSTOM | RECOMMENDED_ADJUSTED
+    });
+
+    let state = defaultState();
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...defaultState(), ...parsed };
+          if (!state.responseId) state.responseId = createResponseId();
+          if (!Array.isArray(state.adjustedRecDates) || state.adjustedRecDates.length === 0) {
+            state.adjustedRecDates = [...ALL_RECOMMENDED_ISOS];
+          }
+        }
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function saveDraft() {
+      state.fullName = document.getElementById("inputFullName").value.trim();
+      state.nickname = document.getElementById("inputNickname").value.trim();
+      state.customReason = document.getElementById("customReasonInput").value.trim();
+      state.learningHope = document.getElementById("learningHopeInput").value.trim();
+      state.accountingOwnFear = document.getElementById("accFearCustomInput").value.trim();
+      state.systemOwnFear = document.getElementById("sysFearCustomInput").value.trim();
+      state.avoidDuringLearning = document.getElementById("avoidDuringLearningInput").value.trim();
+      state.customSystem = document.getElementById("customSystemInput").value.trim();
+      state.scheduleNotes = document.getElementById("scheduleNotesInput").value.trim();
+
+      try {
+        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { /* ignore quota errors */ }
+    }
+
+    function getNick() {
+      return state.nickname || "Petualang";
+    }
+
+    // =========================================================================
+    // PIP MASCOT RENDERER
+    // =========================================================================
+    function renderPip(expr = "happy", bgHex = "#FDE047") {
+      document.getElementById("guideAvatarBox").style.backgroundColor = bgHex;
+      let eyes = `<circle cx="38" cy="44" r="4" fill="#18181B"/><circle cx="62" cy="44" r="4" fill="#18181B"/>`;
+      let mouth = `<path d="M40 58 Q50 68 60 58" fill="none" stroke="#18181B" stroke-width="4" stroke-linecap="round"/>`;
+      if (expr === "caring") {
+        eyes = `<circle cx="38" cy="45" r="3.5" fill="#18181B"/><circle cx="62" cy="45" r="3.5" fill="#18181B"/><path d="M32 37 Q38 33 44 37 M56 37 Q62 33 68 37" fill="none" stroke="#18181B" stroke-width="2.5"/>`;
+        mouth = `<path d="M42 60 Q50 65 58 60" fill="none" stroke="#18181B" stroke-width="3.5" stroke-linecap="round"/>`;
+      } else if (expr === "wink") {
+        eyes = `<circle cx="38" cy="44" r="4" fill="#18181B"/><path d="M56 44 L68 44" stroke="#18181B" stroke-width="4" stroke-linecap="round"/>`;
+      } else if (expr === "hype") {
+        eyes = `<path d="M34 44 L38 38 L42 44 L38 48 Z M58 44 L62 38 L66 44 L62 48 Z" fill="#18181B"/>`;
+        mouth = `<path d="M38 56 Q50 72 62 56 Z" fill="#FB7185" stroke="#18181B" stroke-width="3"/>`;
+      }
+      document.getElementById("guideSvgContainer").innerHTML = `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <path d="M18 32 Q50 10 82 32 Z" fill="#3B82F6" stroke="#18181B" stroke-width="4"/>
+          <rect x="12" y="29" width="76" height="8" rx="4" fill="#18181B"/>
+          <rect x="22" y="34" width="56" height="48" rx="18" fill="#FFFDF5" stroke="#18181B" stroke-width="4"/>
+          <circle cx="31" cy="54" r="4.5" fill="#FB7185" opacity="0.55"/>
+          <circle cx="69" cy="54" r="4.5" fill="#FB7185" opacity="0.55"/>
+          ${eyes}${mouth}
+          <rect x="30" y="78" width="40" height="11" rx="5" fill="#6EE7B7" stroke="#18181B" stroke-width="3.5"/>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function tryGoToSection(num) {
+      if (num > 0 && !state.nickname.trim()) {
+        showToast("Isi nama panggilan dulu ya sebelum mulai! 😊");
+        document.getElementById("inputNickname").focus();
+        return;
+      }
+      goToSection(num);
+    }
+
+    function goToSection(num) {
+      state.currentSection = num;
+      saveDraft();
+
+      for (let i = 0; i <= 6; i++) {
+        const sec = document.getElementById(`section${i}`);
+        const nav = document.getElementById(`navBtn${i}`);
+        if (i === num) {
+          sec.classList.remove("hidden", "animate-pop");
+          void sec.offsetWidth;
+          sec.classList.add("animate-pop");
+          nav.classList.add("bg-[#FDE047]");
+          nav.classList.remove("bg-white");
+        } else {
+          sec.classList.add("hidden");
+          nav.classList.remove("bg-[#FDE047]");
+          nav.classList.add("bg-white");
+        }
+      }
+
+      document.getElementById("stageLabel").textContent = `STAGE ${num}/6`;
+      document.getElementById("questProgressBar").style.width = `${Math.round(((num + 1) / 7) * 100)}%`;
+
+      const tag = document.getElementById("dialogueChapterTag");
+      const dialogue = document.getElementById("guideDialogue");
+      const moodTag = document.getElementById("guideMoodTag");
+      const nick = getNick();
+
+      if (num === 0) {
+        tag.textContent = "CHAPTER 00 • WHO ARE YOU?";
+        moodTag.textContent = "✨ Siap Kenalan";
+        renderPip("happy", "#FDE047");
+        dialogue.textContent = "Hey! Before we start, who am I going to have this adventure with? Kenalan dulu, yuk! Biar aku tahu harus memanggil kamu siapa.";
+      } else if (num === 1) {
+        tag.textContent = "CHAPTER 01 • MOOD HARI INI";
+        moodTag.textContent = `👋 Halo, ${nick}!`;
+        renderPip("happy", "#FEF08A");
+        dialogue.textContent = `Nice to meet you, ${nick}! Ready for your own adventure? Gimana perasaanmu hari ini?`;
+        renderMoodCards();
+      } else if (num === 2) {
+        tag.textContent = "CHAPTER 02 • ALASAN MOOD";
+        moodTag.textContent = `💭 Refleksi ${nick}`;
+        renderPip("caring", "#DDD6FE");
+        dialogue.textContent = `Oke ${nick}, tadi kamu pilih "${state.selectedMoodId || "Mood"}". Kenapa nih kira-kira? Isi Kartu A, Kartu B, atau dua-duanya ya!`;
+        renderSection2();
+      } else if (num === 3) {
+        tag.textContent = "CHAPTER 03 • ACCOUNTING FEARS";
+        moodTag.textContent = "🃏 Hadapi Bersama";
+        renderPip("caring", "#C4B5FD");
+        dialogue.textContent = `Okay ${nick}, let's talk about something real. Ada nggak hal yang sebenarnya bikin kamu takut atau kurang percaya diri ketika belajar akuntansi? Tenang, nggak ada jawaban yang salah.`;
+        renderAccountingFears();
+      } else if (num === 4) {
+        tag.textContent = "CHAPTER 04 • SYSTEM FEARS";
+        moodTag.textContent = "🎧 Gaya Belajar";
+        renderPip("wink", "#FDBA74");
+        dialogue.textContent = `Now, let's talk about the way you learn, ${nick}. Kadang bukan materinya yang sulit, tetapi cara penyampaiannya yang bikin kurang nyaman. Sistem belajar seperti apa yang sebenarnya kamu takutkan?`;
+        renderSystemFears();
+      } else if (num === 5) {
+        tag.textContent = "CHAPTER 05 • PILIH SISTEM BELAJAR";
+        moodTag.textContent = "🎮 Pilih Kelasmu";
+        renderPip("wink", "#A7F3D0");
+        dialogue.textContent = `Sip ${nick}! Sekarang pilih sistem belajar yang paling bikin kamu betah selama 6 minggu ke depan!`;
+        highlightSelectedSystem();
+      } else if (num === 6) {
+        tag.textContent = "CHAPTER 06 • FINAL SCHEDULE";
+        moodTag.textContent = "🏁 Garis Finis!";
+        renderPip("hype", "#FDE047");
+        dialogue.textContent = `Wohoo, hampir selesai, ${nick}! Bandingkan Recommended Schedule dan Custom Schedule di bawah, pilih SATU jadwal final, lalu kirim ke Spreadsheet pengajar!`;
+        renderSection6();
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // =========================================================================
+    // SECTION 0: IDENTITY
+    // =========================================================================
+    function confirmIdentity() {
+      saveDraft();
+      if (!state.nickname) {
+        showToast("Nama panggilan wajib diisi ya! 😊");
+        document.getElementById("inputNickname").focus();
+        return;
+      }
+      const box = document.getElementById("welcomePreviewBox");
+      box.innerHTML = `✨ Nice to meet you, <strong>${state.nickname}</strong>! Ready for your own adventure?`;
+      box.classList.remove("hidden");
+      setTimeout(() => goToSection(1), 500);
+    }
+
+    // =========================================================================
+    // SECTION 1: MOOD
+    // =========================================================================
+    function renderMoodCards() {
+      const grid = document.getElementById("moodCardsGrid");
+      grid.innerHTML = MOODS.map(m => `
+        <button type="button" onclick="selectMood('${m.id}')"
+          class="y2k-card y2k-card-interactive p-4 text-left flex flex-col justify-between ${state.selectedMoodId === m.id ? "card-selected" : ""}"
+          style="background-color: ${m.bg}">
+          <div class="w-full h-32 mb-2">${m.svg}</div>
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-display font-bold text-base sm:text-lg">${m.label}</span>
+              <span class="y2k-badge px-2 py-0.5 bg-white text-[10px] font-mono-y2k font-bold">PILIH</span>
+            </div>
+            <p class="text-xs text-zinc-800 mt-0.5 font-medium">${m.subtitle}</p>
+          </div>
+        </button>
+      `).join("");
+    }
+
+    function selectMood(id) {
+      state.selectedMoodId = id;
+      state.selectedReasons = [];
+      saveDraft();
+      renderMoodCards();
+
+      const m = MOODS.find(x => x.id === id);
+      renderPip(m.expr, m.bg);
+      const box = document.getElementById("encouragementBox");
+      box.style.backgroundColor = m.bg;
+      document.getElementById("encouragementBadge").textContent = m.comfort ? `💛 PESAN PENYEMANGAT BUAT ${getNick().toUpperCase()}` : `🎉 SELEBRASI BUAT ${getNick().toUpperCase()}`;
+      document.getElementById("encouragementIcon").textContent = m.comfort ? "🤗" : "🚀";
+      document.getElementById("encouragementTitle").textContent = m.title;
+      document.getElementById("encouragementText").textContent = m.text;
+      box.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // SECTION 2: REASONS
+    // =========================================================================
+    function renderSection2() {
+      const m = MOODS.find(x => x.id === state.selectedMoodId) || MOODS[0];
+      const badge = document.getElementById("s2MoodRecapBadge");
+      badge.textContent = m.label;
+      badge.style.backgroundColor = m.bg;
+
+      document.getElementById("reasonChoicesContainer").innerHTML = m.reasons.map((r, i) => {
+        const active = state.selectedReasons.includes(r);
+        return `
+          <button type="button" onclick="toggleReason(${i})"
+            class="w-full text-left p-3 rounded-xl border-[2.5px] border-[#18181B] flex items-start gap-2.5 text-sm font-medium transition-all ${active ? "bg-[#6EE7B7] shadow-[3px_3px_0px_#18181B]" : "bg-white hover:bg-[#E6F6FF]"}">
+            <span class="shrink-0 w-5 h-5 rounded-md border-2 border-[#18181B] bg-white flex items-center justify-center text-xs font-bold">${active ? "✓" : ""}</span>
+            <span>${r}</span>
+          </button>
+        `;
+      }).join("");
+
+      document.getElementById("selectedReasonCount").textContent = `${state.selectedReasons.length} alasan dipilih`;
+      document.getElementById("customReasonInput").value = state.customReason;
+      document.getElementById("learningHopeInput").value = state.learningHope;
+    }
+
+    function toggleReason(idx) {
+      const m = MOODS.find(x => x.id === state.selectedMoodId) || MOODS[0];
+      const r = m.reasons[idx];
+      if (state.selectedReasons.includes(r)) state.selectedReasons = state.selectedReasons.filter(x => x !== r);
+      else state.selectedReasons.push(r);
+      saveDraft();
+      renderSection2();
+    }
+
+    function confirmReasonsAndNext() {
+      saveDraft();
+      if (state.selectedReasons.length === 0 && !state.customReason) {
+        showToast("Pilih minimal 1 alasan atau tulis singkat di Kartu B ya!");
+        return;
+      }
+      goToSection(3);
+    }
+
+    // =========================================================================
+    // SECTION 3: ACCOUNTING FEARS
+    // =========================================================================
+    function renderAccountingFears() {
+      document.getElementById("accountingFearGrid").innerHTML = ACCOUNTING_FEARS.map(c => {
+        const active = state.accountingFears.includes(c.id);
+        return `
+          <div onclick="toggleAccountingFear('${c.id}')"
+            class="y2k-card y2k-card-interactive p-4 flex flex-col justify-between ${active ? "card-selected" : ""}"
+            style="background-color:${c.bg}">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="y2k-badge px-2 py-0.5 bg-[#18181B] text-[#FDE047] font-mono-y2k text-[10px] font-bold">${c.num}</span>
+                <span class="w-6 h-6 rounded-md border-2 border-[#18181B] bg-white flex items-center justify-center text-xs font-bold">${active ? "✓" : ""}</span>
+              </div>
+              <h3 class="font-display font-bold text-base mb-1">${c.id}</h3>
+              <p class="text-xs font-semibold text-zinc-800 mb-2">${c.desc}</p>
+              <ul class="text-xs text-zinc-700 space-y-1">
+                ${c.bullets.map(b => `<li>• ${b}</li>`).join("")}
+              </ul>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const ownActive = state.accountingFears.includes("MY OWN FEAR");
+      document.getElementById("accFearOwnCard").classList.toggle("card-selected", ownActive);
+      document.getElementById("accOwnCheck").textContent = ownActive ? "✓" : "";
+      document.getElementById("accFearCustomInput").value = state.accountingOwnFear;
+      document.getElementById("accFearCountBadge").textContent = `${state.accountingFears.length} kartu dipilih`;
+      document.getElementById("accFearSupportBox").classList.toggle("hidden", state.accountingFears.length === 0);
+    }
+
+    function toggleAccountingFear(id, focus = false) {
+      if (state.accountingFears.includes(id)) state.accountingFears = state.accountingFears.filter(x => x !== id);
+      else state.accountingFears.push(id);
+      saveDraft();
+      renderAccountingFears();
+      if (focus) document.getElementById("accFearCustomInput").focus();
+    }
+
+    function ensureAccountingOwnFear() {
+      if (!state.accountingFears.includes("MY OWN FEAR")) {
+        state.accountingFears.push("MY OWN FEAR");
+        saveDraft();
+        renderAccountingFears();
+      }
+    }
+
+    // =========================================================================
+    // SECTION 4: LEARNING SYSTEM FEARS
+    // =========================================================================
+    function renderSystemFears() {
+      document.getElementById("systemFearGrid").innerHTML = SYSTEM_FEARS.map(c => {
+        const active = state.systemFears.includes(c.id);
+        return `
+          <div onclick="toggleSystemFear('${c.id}')"
+            class="y2k-card y2k-card-interactive p-4 flex flex-col justify-between ${active ? "card-selected" : ""}"
+            style="background-color:${c.bg}">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="y2k-badge px-2 py-0.5 bg-[#18181B] text-[#FDE047] font-mono-y2k text-[10px] font-bold">${c.num}</span>
+                <span class="w-6 h-6 rounded-md border-2 border-[#18181B] bg-white flex items-center justify-center text-xs font-bold">${active ? "✓" : ""}</span>
+              </div>
+              <h3 class="font-display font-bold text-base mb-1">${c.id}</h3>
+              <p class="text-xs font-semibold text-zinc-800 mb-2">${c.desc}</p>
+              <ul class="text-xs text-zinc-700 space-y-1">
+                ${c.bullets.map(b => `<li>• ${b}</li>`).join("")}
+              </ul>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const ownActive = state.systemFears.includes("MY OWN FEAR");
+      document.getElementById("sysFearOwnCard").classList.toggle("card-selected", ownActive);
+      document.getElementById("sysOwnCheck").textContent = ownActive ? "✓" : "";
+      document.getElementById("sysFearCustomInput").value = state.systemOwnFear;
+      document.getElementById("avoidDuringLearningInput").value = state.avoidDuringLearning;
+      document.getElementById("sysFearCountBadge").textContent = `${state.systemFears.length} kartu dipilih`;
+    }
+
+    function toggleSystemFear(id, focus = false) {
+      if (state.systemFears.includes(id)) state.systemFears = state.systemFears.filter(x => x !== id);
+      else state.systemFears.push(id);
+      saveDraft();
+      renderSystemFears();
+      if (focus) document.getElementById("sysFearCustomInput").focus();
+    }
+
+    function ensureSystemOwnFear() {
+      if (!state.systemFears.includes("MY OWN FEAR")) {
+        state.systemFears.push("MY OWN FEAR");
+        saveDraft();
+        renderSystemFears();
+      }
+    }
+
+    // =========================================================================
+    // SECTION 5: LEARNING SYSTEM
+    // =========================================================================
+    function highlightSelectedSystem() {
+      ["SISTEM SANTAI", "SISTEM TEMAN", "SISTEM BEBAS"].forEach(s => {
+        document.getElementById(`sysCard-${s}`).classList.toggle("card-selected", state.selectedSystem === s);
+      });
+      document.getElementById("customSystemInput").value = state.customSystem;
+    }
+
+    function selectLearningSystem(sys, focus = false) {
+      state.selectedSystem = sys;
+      saveDraft();
+      highlightSelectedSystem();
+      if (focus) document.getElementById("customSystemInput").focus();
+      showToast(`Dipilih: ${sys}`);
+    }
+
+    function confirmSystemAndNext() {
+      saveDraft();
+      if (!state.selectedSystem) {
+        showToast("Pilih salah satu sistem belajar dulu ya!");
+        return;
+      }
+      if (state.selectedSystem === "SISTEM BEBAS" && !state.customSystem) {
+        showToast("Tulis gaya belajar versimu di kotak hijau dulu ya!");
+        document.getElementById("customSystemInput").focus();
+        return;
+      }
+      goToSection(6);
+    }
+
+    // =========================================================================
+    // SECTION 6: FINAL SCHEDULE (A + B + C)
+    // =========================================================================
+    function renderSection6() {
+      // A. Recommended Table
+      document.getElementById("recommendedTableBody").innerHTML = WEEK_METADATA.map(w => {
+        const items = w.recDates.map(iso => ALL_40_DATES.find(d => d.iso === iso));
+        return `
+          <tr class="hover:bg-[#FFFBEB]">
+            <td class="p-3 border-2 border-[#18181B] font-display font-bold whitespace-nowrap">${w.label}</td>
+            <td class="p-3 border-2 border-[#18181B] text-xs font-mono-y2k">${items.map(x => x.dayName).join(", ")}</td>
+            <td class="p-3 border-2 border-[#18181B]">
+              ${items.map(x => `<span class="inline-block px-2 py-0.5 m-0.5 rounded border-2 border-[#18181B] bg-[#E6F6FF] font-mono-y2k text-xs">${x.shortLabel}</span>`).join("")}
+            </td>
+            <td class="p-3 border-2 border-[#18181B]"><span class="y2k-badge px-2.5 py-0.5 text-xs font-bold ${w.color}">${w.focus}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      // B. Custom Calendar
+      renderCustomGrid();
+      document.getElementById("scheduleNotesInput").value = state.scheduleNotes;
+
+      // C. Comparison & Choice
+      renderComparison();
+    }
+
+    function renderCustomGrid() {
+      document.getElementById("customCountBadge").textContent = state.customScheduleDates.length;
+      document.getElementById("customWeeksGrid").innerHTML = WEEK_METADATA.map(w => {
+        const dates = ALL_40_DATES.filter(d => d.week === w.week);
+        const pickedInWeek = dates.filter(d => state.customScheduleDates.includes(d.iso)).length;
+        return `
+          <div class="p-3 rounded-xl border-2 border-[#18181B] bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="font-display font-bold text-sm">${w.label}</span>
+                <span class="font-mono-y2k text-[11px] text-zinc-500">(${w.range})</span>
+              </div>
+              <span class="y2k-badge px-2 py-0.5 text-[10px] font-mono-y2k font-bold ${pickedInWeek >= 3 ? "bg-[#6EE7B7]" : "bg-[#E6F6FF]"}">${pickedInWeek} dipilih</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
+              ${dates.map(d => {
+                const picked = state.customScheduleDates.includes(d.iso);
+                return `
+                  <button type="button" onclick="toggleCustomDate('${d.iso}')"
+                    class="p-2 rounded-lg border-2 border-[#18181B] text-left transition-all ${picked ? "date-pill-selected" : "bg-[#FFFDF5] hover:bg-[#E6F6FF]"}">
+                    <div class="font-display font-bold text-xs flex justify-between"><span>${d.shortLabel}</span><span>${picked ? "✓" : "+"}</span></div>
+                    <div class="font-mono-y2k text-[10px] text-zinc-600">${d.dayName}</div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const preview = document.getElementById("customLivePreview");
+      if (state.customScheduleDates.length === 0) {
+        preview.textContent = "Belum ada tanggal dipilih.";
+      } else {
+        preview.innerHTML = [...state.customScheduleDates].sort().map(iso => {
+          const d = ALL_40_DATES.find(x => x.iso === iso);
+          return `<span class="px-2 py-0.5 rounded border border-[#18181B] bg-[#6EE7B7] font-mono-y2k text-[11px] font-bold">M${d.week}: ${d.shortLabel} (${d.dayName})</span>`;
+        }).join("");
+      }
+    }
+
+    function toggleCustomDate(iso) {
+      if (state.customScheduleDates.includes(iso)) state.customScheduleDates = state.customScheduleDates.filter(x => x !== iso);
+      else state.customScheduleDates.push(iso);
+      saveDraft();
+      renderCustomGrid();
+      renderComparison();
+    }
+
+    function clearCustomDates() {
+      state.customScheduleDates = [];
+      saveDraft();
+      renderCustomGrid();
+      renderComparison();
+    }
+
+    function setFinalChoice(choice) {
+      state.finalChoice = choice;
+      saveDraft();
+      renderComparison();
+    }
+
+    function renderComparison() {
+      document.getElementById("compRecCount").textContent = `${ALL_RECOMMENDED_ISOS.length} sesi`;
+      document.getElementById("compRecPreview").innerHTML = ALL_RECOMMENDED_ISOS.map(iso => {
+        const d = ALL_40_DATES.find(x => x.iso === iso);
+        return `<span class="px-1.5 py-0.5 rounded border border-[#18181B] bg-[#FEF9C3]">M${d.week} ${d.shortLabel}</span>`;
+      }).join("");
+
+      document.getElementById("compCustCount").textContent = `${state.customScheduleDates.length} sesi`;
+      document.getElementById("compCustPreview").innerHTML = state.customScheduleDates.length === 0
+        ? "Belum ada tanggal dipilih di Part B."
+        : [...state.customScheduleDates].sort().map(iso => {
+            const d = ALL_40_DATES.find(x => x.iso === iso);
+            return `<span class="px-1.5 py-0.5 rounded border border-[#18181B] bg-[#F3E8FF]">M${d.week} ${d.shortLabel}</span>`;
+          }).join("");
+
+      ["RECOMMENDED", "CUSTOM", "RECOMMENDED_ADJUSTED"].forEach(c => {
+        document.getElementById(`finalChoiceBtn-${c}`).classList.toggle("card-selected", state.finalChoice === c);
+      });
+
+      const editor = document.getElementById("adjustedInlineEditor");
+      if (state.finalChoice === "RECOMMENDED_ADJUSTED") {
+        editor.classList.remove("hidden");
+        document.getElementById("adjCountBadge").textContent = state.adjustedRecDates.length;
+        document.getElementById("adjustedDatesGrid").innerHTML = ALL_40_DATES.map(d => {
+          const on = state.adjustedRecDates.includes(d.iso);
+          return `<button type="button" onclick="toggleAdjustedDate('${d.iso}')" class="px-2.5 py-1 rounded-lg border-2 border-[#18181B] text-[11px] font-mono-y2k ${on ? "bg-[#6EE7B7] font-bold" : "bg-white hover:bg-[#E6F6FF]"}">M${d.week} ${d.shortLabel} (${d.dayName.slice(0,3)})</button>`;
+        }).join("");
+      } else {
+        editor.classList.add("hidden");
+      }
+    }
+
+    function toggleAdjustedDate(iso) {
+      if (state.adjustedRecDates.includes(iso)) state.adjustedRecDates = state.adjustedRecDates.filter(x => x !== iso);
+      else state.adjustedRecDates.push(iso);
+      saveDraft();
+      renderComparison();
+    }
+
+    // =========================================================================
+    // PAYLOAD BUILDER, APPS SCRIPT POST & CSV BACKUP
+    // =========================================================================
+    function getActiveFinalDates() {
+      const source = state.finalChoice === "CUSTOM"
+        ? state.customScheduleDates
+        : state.finalChoice === "RECOMMENDED_ADJUSTED"
+          ? state.adjustedRecDates
+          : ALL_RECOMMENDED_ISOS;
+
+      return [...source].sort().map(iso => {
+        const d = ALL_40_DATES.find(x => x.iso === iso);
+        const w = WEEK_METADATA.find(m => m.week === d.week);
+        return {
+          iso: d.iso,
+          hari: d.dayName,
+          tanggal: d.day,
+          bulan: d.month,
+          tahun: d.year,
+          fullDate: d.fullDate,
+          minggu: d.week,
+          fokusMood: w.focus
+        };
+      });
+    }
+
+    function buildSubmissionPayload() {
+      saveDraft();
+      return {
+        responseId: state.responseId,
+        timestamp: new Date().toISOString(),
+        fullName: state.fullName || "-",
+        nickname: state.nickname,
+        mood: state.selectedMoodId || "-",
+        moodReasons: state.selectedReasons,
+        customReason: state.customReason,
+        learningHope: state.learningHope,
+        accountingFears: state.accountingFears,
+        accountingOwnFear: state.accountingOwnFear,
+        systemFears: state.systemFears,
+        systemOwnFear: state.systemOwnFear,
+        avoidDuringLearning: state.avoidDuringLearning,
+        learningSystem: state.selectedSystem || "-",
+        learningSystemDetail: state.customSystem,
+        scheduleNotes: state.scheduleNotes,
+        finalScheduleType: state.finalChoice,
+        recommendedSchedule: ALL_RECOMMENDED_ISOS.map(iso => ALL_40_DATES.find(d => d.iso === iso)),
+        customSchedule: [...state.customScheduleDates].sort().map(iso => ALL_40_DATES.find(d => d.iso === iso)),
+        finalSchedule: getActiveFinalDates()
+      };
+    }
+
+    async function submitFinalAdventure() {
+      if (!state.nickname) {
+        showToast("Nama panggilan wajib diisi di Stage 0!");
+        goToSection(0);
+        return;
+      }
+      const finalDates = getActiveFinalDates();
+      if (finalDates.length === 0) {
+        showToast("Pilih minimal 1 tanggal pada jadwal final kamu!");
+        return;
+      }
+
+      const btn = document.getElementById("submitFinalBtn");
+      const banner = document.getElementById("submitStatusBanner");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="inline-block animate-spin-slow">⏳</span> Mengirim...`;
+
+      const payload = buildSubmissionPayload();
+
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.trim() === "") {
+        btn.disabled = false;
+        btn.innerHTML = `🚀 Submit Final Schedule`;
+        banner.className = "y2k-card bg-[#FECDD3] p-5 animate-pop";
+        banner.innerHTML = `
+          <h4 class="font-display font-bold text-lg mb-1">⚠️ APPS_SCRIPT_URL belum dikonfigurasi</h4>
+          <p class="text-sm text-zinc-800 mb-3">
+            Data <strong>belum terkirim</strong> ke Google Spreadsheet karena URL Web App Google Apps Script masih kosong.
+            Silakan isi variabel <code>APPS_SCRIPT_URL</code> di bagian atas file script setelah kamu men-deploy backend,
+            atau klik <strong>Backup CSV</strong> agar jawaban ${state.nickname} tetap aman sekarang.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="downloadCSVBackup()" class="y2k-btn bg-[#6EE7B7] px-4 py-2 text-xs">⬇️ Download Backup CSV</button>
+            <button type="button" onclick="submitFinalAdventure()" class="y2k-btn bg-white px-4 py-2 text-xs">↻ Coba Lagi</button>
+          </div>
+        `;
+        return;
+      }
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json().catch(() => ({ ok: true }));
+        if (json.ok === false) throw new Error(json.error || "Gagal menyimpan di server");
+
+        banner.className = "y2k-card bg-[#DCFCE7] p-5 animate-pop";
+        banner.innerHTML = `
+          <h4 class="font-display font-bold text-xl mb-1">🎉 Your adventure has been saved!</h4>
+          <p class="text-sm sm:text-base text-zinc-800">
+            Thanks, <strong>${state.nickname}</strong>! Jadwal dan hasil pengenalan dirimu sudah berhasil tersimpan.
+            See you in our learning session!
+          </p>
+          <p class="font-mono-y2k text-xs text-zinc-600 mt-2">Response ID: ${state.responseId} • Final Schedule: ${state.finalChoice} (${finalDates.length} sesi)</p>
+        `;
+        showToast("Berhasil tersimpan ke Google Spreadsheet! 🎉");
+      } catch (err) {
+        banner.className = "y2k-card bg-[#FECDD3] p-5 animate-pop";
+        banner.innerHTML = `
+          <h4 class="font-display font-bold text-lg mb-1">❌ Gagal mengirim ke Google Spreadsheet</h4>
+          <p class="text-sm text-zinc-800 mb-3">
+            Terjadi kendala koneksi/server (${err.message}). Tenang, jawabanmu masih tersimpan aman di draft browser. Silakan coba lagi atau download CSV backup.
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="submitFinalAdventure()" class="y2k-btn bg-[#FDE047] px-4 py-2 text-xs">↻ Coba Kirim Ulang</button>
+            <button type="button" onclick="downloadCSVBackup()" class="y2k-btn bg-[#6EE7B7] px-4 py-2 text-xs">⬇️ Backup CSV</button>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `🚀 Submit Final Schedule`;
+      }
+    }
+
+    function downloadCSVBackup() {
+      const p = buildSubmissionPayload();
+      const header = ["Response ID", "Timestamp", "Nama Lengkap", "Nama Panggilan", "Mood", "Alasan", "Harapan Belajar", "Takut Akuntansi", "Takut Sistem", "Dihindari", "Sistem Belajar", "Jenis Jadwal Final", "Minggu", "Hari", "Tanggal", "Fokus"];
+      const rows = [header];
+      p.finalSchedule.forEach(s => {
+        rows.push([
+          p.responseId, p.timestamp, p.fullName, p.nickname, p.mood,
+          [...p.moodReasons, p.customReason].filter(Boolean).join(" | "),
+          p.learningHope,
+          [...p.accountingFears, p.accountingOwnFear].filter(Boolean).join(" | "),
+          [...p.systemFears, p.systemOwnFear].filter(Boolean).join(" | "),
+          p.avoidDuringLearning,
+          p.learningSystem === "SISTEM BEBAS" ? `SISTEM BEBAS: ${p.learningSystemDetail}` : p.learningSystem,
+          p.finalScheduleType, `Minggu ${s.minggu}`, s.hari, s.fullDate, s.fokusMood
+        ]);
+      });
+      const csv = "\uFEFF" + rows.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `THE_JOKER_QUEST_${p.nickname || "Peserta"}_${p.responseId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Backup CSV berhasil didownload! 📊");
+    }
+
+    // =========================================================================
+    // JOKER MODAL & UTILS
+    // =========================================================================
+    function openJokerDrawer() {
+      document.getElementById("jokerModal").classList.remove("hidden");
+      document.getElementById("jokerOutput").classList.add("hidden");
+    }
+    function closeJokerDrawer() { document.getElementById("jokerModal").classList.add("hidden"); }
+
+    function useJoker(type) {
+      const out = document.getElementById("jokerOutput");
+      out.classList.remove("hidden");
+      if (type === "BOOST") {
+        const boosts = [
+          `Semangat, ${getNick()}! Nggak ada orang yang langsung jago debit-kredit dalam sehari.`,
+          "Satu langkah kecil hari ini jauh lebih hebat daripada rencana sempurna yang nggak pernah dimulai!",
+          "Kalau nanti ketemu soal susah, tarik napas dulu—kita bedah bareng pelan-pelan."
+        ];
+        out.innerHTML = `<strong>⚡ Pip:</strong> "${boosts[Math.floor(Math.random() * boosts.length)]}"`;
+      } else {
+        out.innerHTML = `
+          <ul class="font-mono-y2k text-xs space-y-1">
+            <li>• ID: ${state.responseId}</li>
+            <li>• Panggilan: ${getNick()}</li>
+            <li>• Mood: ${state.selectedMoodId || "-"}</li>
+            <li>• Takut Akuntansi: ${state.accountingFears.length} kartu</li>
+            <li>• Takut Sistem: ${state.systemFears.length} kartu</li>
+            <li>• Sistem: ${state.selectedSystem || "-"}</li>
+          </ul>
+        `;
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+    }
+
+    function resetAllQuest() {
+      localStorage.removeItem(DRAFT_STORAGE_KEY);
+      state = defaultState();
+      document.getElementById("inputFullName").value = "";
+      document.getElementById("inputNickname").value = "";
+      document.getElementById("previewResponseId").textContent = state.responseId;
+      document.getElementById("responseIdPill").textContent = `ID: ${state.responseId}`;
+      document.getElementById("submitStatusBanner").classList.add("hidden");
+      goToSection(0);
+      showToast("Draft direset! Siap mulai baru.");
+    }
+
+    // INIT
+    window.addEventListener("DOMContentLoaded", () => {
+      loadDraft();
+      document.getElementById("inputFullName").value = state.fullName || "";
+      document.getElementById("inputNickname").value = state.nickname || "";
+      document.getElementById("previewResponseId").textContent = state.responseId;
+      document.getElementById("responseIdPill").textContent = `ID: ${state.responseId}`;
+      document.getElementById("inputFullName").addEventListener("input", saveDraft);
+      document.getElementById("inputNickname").addEventListener("input", saveDraft);
+
+      goToSection(state.currentSection || 0);
+    });
+  </script>
+</body>
+</html>
